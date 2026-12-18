@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DSH 交接</title>
+<style>
+  :root {
+    color-scheme: light;
+    --text: #111827; --muted: #6b7280; --card: #ffffff; --border: #e5e7eb; --soft: #f3f4f6;
+    --track: #e5e7eb; --codex: #16a34a; --dsh: #0b9b88; --amber: #d97706; --done: #16a34a;
+  }
+  html[data-theme="dark"] {
+    color-scheme: dark;
+    --text: #f4f4f5; --muted: #a1a1aa; --card: #18181b; --border: #2a2a2e; --soft: #202024;
+    --track: #303036; --codex: #4ade80; --dsh: #2dd4bf; --amber: #fbbf24; --done: #4ade80;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 18px 20px 28px; color: var(--text); background: transparent;
+    font: 13px/1.45 ui-sans-serif, system-ui, "Segoe UI", "Microsoft YaHei", sans-serif; }
+  .wrap { max-width: 980px; margin: 0 auto; }
+  .head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-icon { width: 34px; height: 34px; border-radius: 10px; background: #0f172a; display: grid; place-items: center; flex: none; }
+  h1 { margin: 0; font-size: 18px; letter-spacing: .2px; }
+  .sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .pills { display: flex; gap: 6px; flex-wrap: wrap; }
+  .pill { border: 1px solid var(--border); border-radius: 999px; padding: 3px 9px; background: var(--card); font-size: 11px; color: var(--muted); white-space: nowrap; }
+  .pill b { color: var(--text); font-weight: 600; }
+  .hint { margin: 10px 0 14px; padding: 9px 11px; border: 1px dashed var(--border); border-radius: 10px; background: var(--soft); color: var(--muted); font-size: 12px; }
+  .err { margin: 10px 0; padding: 9px 11px; border: 1px solid rgba(220,38,38,.35); border-radius: 10px; color: #dc2626; background: rgba(220,38,38,.06); font-size: 12px; display: none; }
+  .section-title { display: flex; align-items: center; gap: 8px; margin: 16px 0 8px; font-size: 12px; color: var(--muted); letter-spacing: .4px; text-transform: uppercase; }
+  .section-title::after { content: ""; height: 1px; flex: 1; background: var(--border); }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
+  .card.primary { border-color: color-mix(in srgb, var(--dsh) 42%, var(--border)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--dsh) 12%, transparent); }
+  .card-top { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
+  .card-title { font-size: 15px; font-weight: 650; line-height: 1.35; flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+  .card-title .mark { color: var(--muted); font-weight: 500; font-size: 12px; margin-right: 4px; }
+  .badge { flex: none; display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; padding: 2px 8px; font-size: 11px; font-weight: 600; white-space: nowrap; border: 1px solid transparent; }
+  .badge .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .badge.running { color: var(--dsh); background: color-mix(in srgb, var(--dsh) 12%, transparent); border-color: color-mix(in srgb, var(--dsh) 30%, transparent); }
+  .badge.question { color: var(--amber); background: color-mix(in srgb, var(--amber) 12%, transparent); border-color: color-mix(in srgb, var(--amber) 30%, transparent); }
+  .badge.done { color: var(--done); background: color-mix(in srgb, var(--done) 10%, transparent); border-color: color-mix(in srgb, var(--done) 26%, transparent); }
+  .badge.running .dot, .badge.question .dot { animation: pulse 1.2s ease-in-out infinite; }
+  .prompt { color: var(--muted); font-size: 12px; margin: 6px 0 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+  .meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 7px 12px; margin-top: 10px; }
+  .kv { min-width: 0; }
+  .k { color: var(--muted); font-size: 10.5px; letter-spacing: .3px; text-transform: uppercase; }
+  .v { font-size: 12px; margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .v.wrap { white-space: normal; overflow-wrap: anywhere; }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
+  .chip { display: inline-flex; align-items: center; gap: 4px; border-radius: 999px; background: var(--soft); color: var(--muted); font-size: 11px; padding: 2px 8px; }
+  .chip.on { color: var(--dsh); background: color-mix(in srgb, var(--dsh) 11%, transparent); }
+  .chip.warn { color: var(--amber); background: color-mix(in srgb, var(--amber) 12%, transparent); }
+  .bar { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+  .track { flex: 1; height: 5px; border-radius: 999px; background: var(--track); overflow: hidden; position: relative; }
+  .fill { display: block; height: 100%; border-radius: inherit; background: var(--codex); width: 100%; }
+  .card.is-running .fill { width: 38%; background: var(--dsh); animation: slide 1.25s ease-in-out infinite; }
+  .card.is-question .fill { width: 38%; background: var(--amber); animation: slide 1.15s ease-in-out infinite; }
+  .card.is-done .fill { width: 100%; background: var(--done); }
+  .time { color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap; flex: none; }
+  .empty { border: 1px dashed var(--border); border-radius: 14px; padding: 24px 16px; text-align: center; color: var(--muted); background: var(--soft); }
+  .foot { color: var(--muted); font-size: 11px; margin-top: 16px; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  @keyframes slide { 0% { transform: translateX(-110%); } 60%, 100% { transform: translateX(280%); } }
+  @keyframes pulse { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: .35; transform: scale(.8); } }
+  @media (prefers-reduced-motion: reduce) { .fill, .badge .dot { animation: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 64 64"><g transform="translate(5 5) scale(1.05)">
+          <circle cx="10" cy="24" r="10" fill="#16a34a"/><path d="M10 18l1.8 4.2 4.2 1.8-4.2 1.8L10 30l-1.8-4.2L4 24l4.2-1.8z" fill="#fff"/>
+          <path d="M23 20h10m0 0l-3.4-3.4M33 20l-3.4 3.4M33 28H23m0 0l3.4-3.4M23 28l3.4 3.4" stroke="#e2e8f0" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+          <circle cx="46" cy="24" r="10" fill="#0b9b88"/><path d="M40.5 21.2c1.8-1.8 3.6-1.8 5.4 0s3.6 1.8 5.4 0M40.5 26.4c1.8-1.8 3.6-1.8 5.4 0s3.6 1.8 5.4 0" stroke="#fff" stroke-width="2.1" stroke-linecap="round" fill="none"/>
+        </g></svg>
+      </div>
+      <div>
+        <h1>Codex ↔ DSH 交接</h1>
+        <div class="sub">实时读取 DSH 会话投影；管理器和 Codex 输入框上方会同步显示。</div>
+      </div>
+    </div>
+    <div class="pills">
+      <span class="pill">DSH 运行中 <b id="activeCount">–</b></span>
+      <span class="pill">最近会话 <b id="sessionCount">–</b></span>
+      <span class="pill" id="refreshState">读取中…</span>
+    </div>
+  </div>
+  <div class="hint">在 Codex 输入框上方的交接卡片可直接选择下游供应商（有多个可选时）、模型和思考强度，也可以在没有交接时先在「下游待命」条里预设。这里展示当前交接与最近 DSH 会话；状态来自本机 DSH 投影，选择会同步到当前交接会话并保存为新交接默认。</div>
+  <div class="err" id="err"></div>
+  <div id="primaryWrap"></div>
+  <div class="section-title">最近 DSH 会话</div>
+  <div id="listWrap"></div>
+  <div class="foot"><span id="footLeft"></span><span>数据源：session_projcache · Codex++ 拓展</span></div>
+</div>
+<script>
+(function () {
+  const api = window.codexPlusManager;
+  const el = (id) => document.getElementById(id);
+  const ICON_CODEX = '<svg width="12" height="12" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2.4l2.7 6.9 6.9 2.7-6.9 2.7L12 21.6l-2.7-6.9L2.4 12l6.9-2.7z"/></svg>';
+  const ICON_DSH = '<svg width="12" height="12" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M3 8.6c2.2-2.3 4.4-2.3 6.6 0s4.4 2.3 6.6 0 4.4-2.3 6.6 0M3 15.4c2.2-2.3 4.4-2.3 6.6 0s4.4 2.3 6.6 0 4.4-2.3 6.6 0"/></svg>';
+  let timer = 0;
+  let busy = false;
+  let lastData = null;
+
+  function esc(value) {
+    return String(value == null ? "" : value).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+  function tokens(n) {
+    n = Number(n) || 0;
+    if (n >= 1e6) return (n / 1e6).toFixed(1) + "M";
+    if (n >= 1e3) return (n / 1e3).toFixed(1) + "K";
+    return String(n);
+  }
+  function clock(ms) {
+    let total = Math.max(0, Math.round((Number(ms) || 0) / 1000));
+    const h = Math.floor(total / 3600), m = Math.floor((total % 3600) / 60), s = total % 60;
+    return h > 0 ? h + ":" + String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0") : String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+  }
+  function shortModel(model) {
+    const name = String((model && model.model) || "");
+    if (!name) return "未知模型";
+    if (name.includes("flash-1214")) return "ds v4.1-1214";
+    if (name.includes("flash-eco")) return "ds v4.1-eco";
+    return name.replace(/^deepseek-/, "ds-");
+  }
+  function stageOf(session) {
+    if (session.pendingQuestion > 0) return { key: "question", cls: "is-question", text: "等待回答" };
+    if (session.running) return { key: "running", cls: "is-running", text: "DSH 执行中" };
+    return { key: "done", cls: "is-done", text: "已完成" };
+  }
+  function card(session, primary) {
+    const st = stageOf(session);
+    const model = session.model || {};
+    const pending = model.pending && model.pending.model ? model.pending : null;
+    const effective = pending || model;
+    const teamParts = [];
+    if (session.teamEnabled) teamParts.push('<span class="chip on">Agent Teams</span>');
+    if (session.subagentCount > 0) teamParts.push('<span class="chip">子代理 ' + esc(session.subagentCount) + '</span>');
+    if (session.teamTasks > 0) teamParts.push('<span class="chip">团队任务 ' + esc(session.teamTasks) + '</span>');
+    if (session.handoff) teamParts.push('<span class="chip on">Codex 标记</span>');
+    if (session.pendingQuestion > 0) teamParts.push('<span class="chip warn">等待回答 ' + esc(session.pendingQuestion) + '</span>');
+    const step = session.openStep ? session.openStep.step : session.steps;
+    const title = esc(session.title || session.id);
+    const prompt = session.prompt ? '<div class="prompt">' + esc(session.prompt) + '</div>' : '';
+    const mark = primary ? '<span class="mark">当前交接</span>' : '';
+    const cwd = session.cwd ? esc(session.cwd) : "—";
+    return '<div class="card ' + st.cls + (primary ? " primary" : "") + '">'
+      + '<div class="card-top"><div class="card-title">' + mark + title + '</div>'
+      + '<span class="badge ' + st.key + '"><span class="dot"></span>' + st.text + '</span></div>'
+      + prompt
+      + '<div class="bar"><div class="track"><span class="fill"></span></div><span class="time">' + clock(session.elapsedMs) + '</span></div>'
+      + '<div class="meta">'
+      + '<div class="kv"><div class="k">DSH 模型' + (pending ? '（待切换）' : '') + '</div><div class="v">' + esc(shortModel(effective)) + (effective.reasoningEffort ? ' · ' + esc(effective.reasoningEffort) : '') + '</div></div>'
+      + '<div class="kv"><div class="k">Token</div><div class="v">' + tokens(session.tokens) + '</div></div>'
+      + '<div class="kv"><div class="k">步数 / 轮数</div><div class="v">' + esc(step || 0) + ' / ' + esc(session.turns || 0) + '</div></div>'
+      + '<div class="kv"><div class="k">工作目录</div><div class="v wrap" title="' + cwd + '">' + cwd + '</div></div>'
+      + '</div>'
+      + (teamParts.length ? '<div class="chips">' + teamParts.join("") + '</div>' : '')
+      + '<div class="foot"><span>会话 ' + esc(session.id) + '</span><span>' + esc(new Date(session.updatedAt).toLocaleTimeString()) + '</span></div>'
+      + '</div>';
+  }
+
+  function render(data) {
+    lastData = data;
+    const sessions = Array.isArray(data.sessions) ? data.sessions : [];
+    const primary = data.primary || null;
+    el("activeCount").textContent = String(data.activeCount || 0);
+    el("sessionCount").textContent = String(sessions.length);
+    el("primaryWrap").innerHTML = primary ? card(primary, true) : '<div class="empty">当前没有可显示的 DSH 会话。先在 Codex 里把任务交给 DSH 吧。</div>';
+    const rest = sessions.filter((session) => !primary || session.id !== primary.id);
+    el("listWrap").innerHTML = rest.length
+      ? rest.map((session) => card(session, false)).join("")
+      : '<div class="empty">暂无其他最近会话。</div>';
+    el("footLeft").textContent = "刷新于 " + new Date(data.generatedAt).toLocaleTimeString() + " · DSH 目录 " + (data.dshHome || "—");
+    el("refreshState").textContent = "已连接";
+    el("err").style.display = "none";
+  }
+
+  async function refresh() {
+    if (busy) return;
+    busy = true;
+    try {
+      const data = await api.backend.call("snapshot", { limit: 12 });
+      render(data || {});
+    } catch (error) {
+      el("refreshState").textContent = "读取失败";
+      el("err").style.display = "block";
+      el("err").textContent = "读取 DSH 状态失败：" + String((error && error.message) || error);
+    } finally {
+      busy = false;
+    }
+  }
+
+  api.onTheme((theme) => { document.documentElement.dataset.theme = theme === "dark" ? "dark" : "light"; });
+  try { document.documentElement.dataset.theme = api.theme() === "dark" ? "dark" : "light"; } catch (_) {}
+  refresh();
+  timer = setInterval(refresh, 1200);
+  window.addEventListener("unload", () => clearInterval(timer));
+})();
+</script>
+</body>
+</html>

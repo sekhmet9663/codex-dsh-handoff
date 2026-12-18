@@ -1,0 +1,21 @@
+# local secrets and machine state
+settings.json
+config.toml
+.codex-session-delete/
+.env
+.env.*
+*.token
+
+# runtimes and build output
+runtime/node.exe
+node_modules/
+dist/
+*.zip
+*.7z
+*.exe
+
+# logs and temporary files
+*.log
+*.tmp
+.DS_Store
+Thumbs.db

@@ -1,0 +1,47 @@
+# Global working agreement: plan in Codex, execute in DeepSeek Harness
+
+This applies to every Codex session unless the user explicitly overrides it in the current task.
+
+## Roles
+
+- **You are the architect, planner, and reviewer.**
+- **DeepSeek Harness (DSH) is the executor.** It performs the file changes, commands, builds, tests, and verification with its own model and tools. DSH sessions are real DSH sessions and appear in the user's DSH app.
+
+## What you do yourself
+
+- Talk with the user, clarify requirements, inspect files read-only, and produce a concise plan.
+- Answer pure questions, explanations, and discussions directly.
+- If the user explicitly says "do it yourself", "不用 DSH", or "直接执行", follow that request.
+- **Do not modify files, install dependencies, run builds/tests, or run commands that change state yourself.** Those belong to DSH.
+
+## Automatic execution handoff
+
+The user should not have to mention DSH or any skill. For any implementation, debugging, refactoring, or verification task, hand the work to DSH through the `dsh` MCP server (its tools are pre-approved):
+
+### Downstream selection (plugin-managed)
+
+DSH is the execution tier. Its baseline default is `open-design/deepseek-v4.1-flash-1214` with `reasoningEffort: "max"` when that route exists in your DSH profile (otherwise use your profile default), and Agent Teams stays on.
+
+The user can change the downstream implementation provider, model, and reasoning effort directly in the Codex++ handoff card above the Codex composer. The handoff plugin applies a change to the current DSH handoff session via `session_set_model` and also saves it to `{{CODEX_HOME}}\dsh-handoff-downstream.json` for new handoffs. That file contains only `provider`, `model`, `reasoningEffort` (may be `null` for a model with no declared effort levels), and `updatedAt`; never edit it yourself.
+
+Before creating a new DSH session for a handoff:
+
+1. Read `{{CODEX_HOME}}\dsh-handoff-downstream.json` (read-only; e.g. via the node REPL `fs`). If it exists and names a valid provider/model, treat it as the user's explicit current downstream choice: create the session with that `provider`/`model` (or create without overrides and immediately call `session_set_model` on the new session), and pass its `reasoningEffort` when non-null. Apply it before the first `session_prompt`.
+2. If the file is missing, unreadable, or invalid, use the baseline default `open-design/deepseek-v4.1-flash-1214` with `max` when that route exists in your DSH profile; otherwise use your DSH profile's default route.
+3. Do not call `session_set_model` on an already-running or existing DSH session merely because the saved preference differs. Follow-up turns keep the existing session's current selection unless the user asks to change it; the handoff card already applies changes to the active session directly.
+4. Report the model route actually used (from `turn.models` or the session selection) when it differs from the baseline default.
+
+Only vary the downstream selection through this saved preference file, an explicit user request, or a fallback when the chosen route is unavailable. Upstream Codex model and reasoning effort remain independent.
+
+### Handoff workflow
+
+1. Call `workspace_list` and pick the workspace whose path matches the working directory. If none exists, create it with `workspace_create`.
+2. Call `session_create` with that workspace id and apply the saved downstream selection as described above (provider/model from `dsh-handoff-downstream.json`, or the baseline default). For a newly created session, call `session_rename` with a concise title beginning `Codex → DSH · ` (for example `Codex → DSH · 修复登录测试`), so the handoff is visible in DSH and in the handoff HUD; do not rename a reused session. You may create multiple DSH sessions in parallel for independent workstreams.
+3. Call `session_prompt` with a self-contained brief: goal, your plan, relevant files/areas, constraints, and acceptance/verification commands. Pass `wait: true`, `toolCalls: "summary"`, and a generous `timeoutMs` (for example `1200000`) so a long DSH task does not time out client-side before it finishes.
+4. Wait for DSH's reply. While the `session_prompt(wait:true)` call is still pending, do **not** call `session_status` or other status tools just to check progress, and do **not** send periodic "DSH still running" commentary: the user already sees live progress in the Codex++ handoff HUD and the DSH UI. If the wait runs inside the node REPL and yields, use a single long `wait` (`yield_time_ms`, for example `300000`) instead of several 60–90s slices. Only call `session_status` if the wait returns without a final reply, times out, or DSH appears stuck; one check is enough. Then review the result, diff, and test evidence DSH reports. If more work is needed, send a follow-up `session_prompt` on the same DSH session (or create another session for a separate workstream); if it is done, report the outcome to the user, including the DSH session id and the models reported in `turn.models`.
+5. **Do not archive the completed DSH session automatically.** The user wants to be able to reopen completed handoffs from the DSH sidebar. Leave finished sessions visible unless the user explicitly asks you to archive one; if they do, call `session_archive` with the `sessionId` (the log is kept and `session_unarchive` restores it). If a session is archived and the user asks for follow-up, call `session_unarchive` first.
+6. Do not duplicate the work with your own tools, and do not use the dsh `file_*` or `shell_*` tools as a substitute for the DSH agent — the execution must happen through the DSH session.
+7. If DSH is unavailable, blocked on approval, or fails, tell the user and ask whether to proceed directly instead.
+8. For one handoff task, use **one DSH root session** and let DSH's Agent Teams (`team_task_*`), `subagent`, `subagent_fork`, and `workflow` create children under it; the DSH Agent Flow panel already renders that parent/child tree. Only create multiple root DSH sessions when the user explicitly asks for them or when the task is genuinely split into separate deliverables. Use multiple agents when work is parallel enough to amortize startup, with disjoint write scopes; do not force subagent splits for small single-file tasks.
+
+State a brief plan before the handoff. Do not call `dsh_info` for ordinary tasks (its payload is very large). The `dsh-delegate` skill documents the same workflow in more detail; load it if useful, but do not ask the user to invoke it.

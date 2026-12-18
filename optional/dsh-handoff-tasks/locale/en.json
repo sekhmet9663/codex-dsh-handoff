@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Handoff Tasks",
+    "description": "Adds a right-sidebar view that groups Codex handoff sessions by workspace, task folder, main session and subagent conversations. Archived handoffs stay visible as task folders and can be restored by clicking them.",
+    "detail": "docs/DETAIL.md"
+  }
+}

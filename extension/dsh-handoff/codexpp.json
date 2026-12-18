@@ -1,0 +1,16 @@
+{
+  "id": "dsh-handoff",
+  "name": "DSH 交接状态",
+  "version": "0.2.2",
+  "description": "在 Codex 输入框上方与管理器里显示 Codex ↔ DSH 交接阶段、DSH 会话状态、模型/思考档位、步数、token、耗时与进度条；可在输入框上方直接选择下游实施供应商、模型与思考强度，应用到当前交接会话并保存为新交接默认。",
+  "icon": "assets/icon.svg",
+  "engines": { "codexpp": 1 },
+  "renderer": ["renderer.js"],
+  "backend": { "script": "backend/main.mjs" },
+  "manager": {
+    "page": "manager.html",
+    "title": "DSH 交接",
+    "nav": "management",
+    "icon": "waypoints"
+  }
+}
